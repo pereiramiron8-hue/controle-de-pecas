@@ -52,6 +52,21 @@ dialog{background:#171b29!important;color:var(--ink);border:1px solid #55506a!im
 dialog::backdrop{background:#03050bd9;backdrop-filter:blur(5px)}
 dialog h2{color:var(--gold2)}
 @media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}header{padding-top:30px}}
+
+/* Aplicativo com navegação por abas */
+body{background:#090d18;color:#f5f2ff;padding-bottom:88px}
+header{background:radial-gradient(circle at 85% 0%,#24446a 0,transparent 42%),linear-gradient(135deg,#101827,#171326 65%,#10243a);border-radius:0 0 28px 28px;border-bottom:1px solid #d9b65b55;padding:23px 18px 26px}
+.eyebrow{color:#e8c86e}.sub{color:#c4c9d8}main{max-width:760px;margin:14px auto 30px;padding:0 14px}
+.card{background:linear-gradient(145deg,#171d2b,#111724);border:1px solid #ffffff20;color:#f5f2ff;border-radius:20px;box-shadow:0 10px 28px #0003}.card h2{color:#fff}
+label{color:#c9c9d7}input,select{background:#0d1320;border-color:#343d50;color:#fff}.stat{background:#111a29;border-color:#344052}.stat span,.tiny,.muted{color:#aeb5c6}.stat strong{color:#fff}
+.primary{background:linear-gradient(100deg,#d6ad4d,#f3d77c);color:#161321}.secondary{background:#27354b;color:#f7e3a4}.tab{background:#202b3e;color:#cbd2e0}.tab.active{background:linear-gradient(100deg,#d6ad4d,#f3d77c);color:#171321}
+.money{color:#55d6a0}.pending{background:#49391e;color:#f2ce75}.paid{background:#123e32;color:#70e0b5}.entry{border-color:#ffffff20}.danger{background:#4b242d;color:#ffb8bf}
+.app-page{display:none}.app-page.active{display:block}.page-heading{font-size:21px;font-weight:800;margin:5px 2px 13px;color:#fff}
+.bottom-nav{position:fixed;z-index:50;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);gap:2px;padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:#0b101cf2;border-top:1px solid #ffffff24;backdrop-filter:blur(16px)}
+.bottom-nav button{background:transparent;color:#9da8ba;border-radius:13px;padding:7px 2px 5px;font-size:10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700}.bottom-nav button .nav-icon{font-size:19px;line-height:20px}.bottom-nav button.active{color:#f2d276;background:#d6ad4d18}
+#entryPanel .primary{font-size:16px;padding:16px}#entryPanel{border-color:#d9b65b88}
+@media(min-width:600px){.bottom-nav{left:50%;transform:translateX(-50%);max-width:760px;border-radius:18px 18px 0 0}}
+
 </style>
 </head>
 <body>
@@ -249,7 +264,41 @@ document.getElementById('shareListBtn').onclick=async()=>{
  }catch(err){if(err&&err.name==='AbortError')return;try{await navigator.clipboard.writeText(text);alert('Relatório copiado! Agora é só colar na conversa do WhatsApp.')}catch(e){prompt('Copie o relatório abaixo:',text)}}
 };
 if('serviceWorker'in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+
+// Organiza as áreas em telas independentes, sem alterar os dados salvos.
+(function setupAppNavigation(){
+ const main=document.querySelector('main');
+ const sections=[...main.querySelectorAll(':scope > section')];
+ const listChooser=sections.find(x=>x.querySelector('#newListBtn'));
+ const summary=main.querySelector('#listPanel');
+ const entry=main.querySelector('#entryPanel');
+ const history=main.querySelector('#historyPanel');
+ const backup=main.querySelector('#backupMessage')?.closest('section');
+ const dialog=main.querySelector('#listDialog');
+ const makePage=(name,title)=>{const page=document.createElement('div');page.className='app-page';page.dataset.page=name;const h=document.createElement('div');h.className='page-heading';h.textContent=title;page.appendChild(h);main.insertBefore(page,dialog||null);return page};
+ const home=makePage('inicio','Resumo da produção');
+ const launch=makePage('lancar','Registrar produção');
+ const hist=makePage('historico','Histórico');
+ const lists=makePage('listas','Minhas listas');
+ const settings=makePage('ajustes','Ajustes e segurança');
+ if(summary)home.appendChild(summary);
+ const hint=document.createElement('p');hint.className='tiny';hint.style.margin='0 3px 12px';hint.textContent='Informe a data e a quantidade de peças feitas. É rápido e fica salvo nesta lista.';launch.appendChild(hint);
+ if(entry)launch.appendChild(entry);
+ if(listChooser)launch.appendChild(listChooser);
+ if(history)hist.appendChild(history);
+ if(backup)settings.appendChild(backup);
+ const info=document.createElement('p');info.className='tiny';info.textContent='Crie e escolha suas listas na aba Lançar. Cada lista mantém seus próprios registros.';lists.appendChild(info);
+ if(dialog)main.appendChild(dialog);
+ const nav=document.createElement('nav');nav.className='bottom-nav';nav.setAttribute('aria-label','Navegação principal');
+ const items=[['inicio','⌂','Início'],['lancar','＋','Lançar'],['historico','▤','Histórico'],['listas','▦','Listas'],['ajustes','⚙','Ajustes']];
+ items.forEach(([id,icon,label])=>{const b=document.createElement('button');b.dataset.go=id;b.innerHTML='<span class="nav-icon">'+icon+'</span>'+label;b.addEventListener('click',()=>goPage(id));nav.appendChild(b)});
+ document.body.appendChild(nav);
+ function goPage(id){document.querySelectorAll('.app-page').forEach(p=>p.classList.toggle('active',p.dataset.page===id));nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.go===id));window.scrollTo({top:0,behavior:'smooth'});}
+ window.goControlePage=goPage;goPage('lancar');
+})();
+
 if(db.lists.length)activeId=db.lists[0].id;
 render();
+if(window.goControlePage)window.goControlePage('lancar');
 </script>
 </body></html>
