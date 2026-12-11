@@ -1,0 +1,36 @@
+CONTROLE DE PEÇAS — COMO PUBLICAR NO GITHUB PAGES
+
+ARQUIVOS
+- index.html: aplicativo
+- manifest.webmanifest: configuração de instalação PWA
+- sw.js: cache para abrir offline depois da primeira visita
+- icon-192.png e icon-512.png: ícones
+
+PUBLICAR
+1. No GitHub, crie um repositório público (ou use um repositório existente).
+2. Envie TODOS os arquivos desta pasta para a raiz do repositório.
+3. Abra Settings > Pages.
+4. Em Build and deployment, escolha Deploy from a branch.
+5. Selecione a branch main e a pasta /(root), depois Save.
+6. Aguarde a publicação e abra o endereço GitHub Pages no Chrome do Android.
+7. No Chrome, use o menu ⋮ > Instalar app (ou Adicionar à tela inicial).
+
+DADOS E BACKUP
+- Os registros são guardados localmente no navegador/aplicativo deste aparelho.
+- Use “Baixar backup” regularmente e guarde o JSON em outro local.
+- Para restaurar, abra o app no aparelho e use “Restaurar backup”.
+- Não limpe os dados/armazenamento do navegador sem antes exportar um backup.
+- Cada aparelho tem seus próprios dados; não há sincronização entre pessoas.
+
+FUNCIONALIDADES
+- Várias listas independentes.
+- Registros por data e quantidade.
+- Valor por peça em reais (ex.: 0,30).
+- Desconto percentual opcional.
+- Total bruto, desconto e total líquido estimado.
+- Status de pagamento: pendente/pago.
+- Compartilhamento de cada lista como texto pelo menu do Android/WhatsApp, com opção de incluir ou ocultar os valores financeiros.
+- Editar nome/cliente da lista, excluir lançamentos, backup e restauração.
+
+OBSERVAÇÃO
+Este é um PWA estático e gratuito. Para instalar e atualizar, é necessário publicar por HTTPS no GitHub Pages.

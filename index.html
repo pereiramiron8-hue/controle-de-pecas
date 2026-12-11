@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14243a">
+<meta name="description" content="Controle de produção, peças e pagamentos.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<title>Controle de Peças</title>
+<style>
+:root{--navy:#14243a;--navy2:#203b5d;--blue:#3978bd;--bg:#f3f6fa;--ink:#182638;--muted:#708096;--line:#e4eaf1;--green:#16845d;--red:#c34b55;--amber:#a86d12}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,var(--navy),var(--navy2));color:white;padding:24px 18px 30px;border-radius:0 0 25px 25px}
+.top{max-width:760px;margin:auto}.eyebrow{font-size:10px;letter-spacing:1.7px;text-transform:uppercase;color:#b9cce1;font-weight:800}
+h1{font-size:25px;margin:7px 0 4px}.sub{color:#c7d5e5;font-size:13px}
+main{max-width:760px;margin:-14px auto 30px;padding:0 14px}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:17px;margin-bottom:13px;box-shadow:0 5px 18px #1c35500b}
+.card h2{font-size:16px;margin:0 0 14px}
+label{display:block;font-size:12px;font-weight:750;color:#526176;margin:0 0 7px}
+input,select{width:100%;border:1px solid #dce4ed;border-radius:11px;padding:12px;font-size:16px;color:var(--ink);background:#fbfcfe;outline:none}
+input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px #3978bd20}
+.field{margin-bottom:13px}.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+button{border:0;border-radius:11px;padding:12px 14px;font-size:13px;font-weight:750;cursor:pointer}
+.primary{background:var(--blue);color:white;width:100%}.secondary{background:#eaf1f8;color:#24466b}.danger{background:#fff0f0;color:var(--red)}.dark{background:var(--navy);color:white}
+.small{padding:8px 10px;font-size:12px}.muted{color:var(--muted)}.tiny{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:8px;overflow:auto;padding:2px 0 12px}.tab{white-space:nowrap;background:#e7edf4;color:#43556b}.tab.active{background:var(--navy);color:white}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.stat{background:#f5f8fb;border:1px solid #e8eef4;border-radius:13px;padding:12px}.stat span{display:block;font-size:11px;color:var(--muted)}.stat strong{display:block;font-size:20px;margin-top:4px}
+.money{color:var(--green)}.entry{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}.entry:last-child{border-bottom:0}.entry strong{font-size:14px}.entry .right{text-align:right;white-space:nowrap}
+.badge{display:inline-block;padding:5px 9px;border-radius:30px;font-size:10px;font-weight:800}.pending{background:#fff4df;color:#95620e}.paid{background:#e4f6ed;color:#14754f}
+.empty{text-align:center;padding:20px 8px;color:var(--muted);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:8px}.actions button{flex:1}
+hr{border:0;border-top:1px solid var(--line);margin:13px 0}
+.hidden{display:none!important}
+footer{text-align:center;color:#8a97a7;font-size:11px;padding:12px}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="top">
+ <div class="eyebrow">Organização de produção</div>
+ <h1>Controle de Peças</h1>
+ <div class="sub">Acompanhe quantidades, valores e pagamentos em um só lugar.</div>
+</div></header>
+<main>
+ <section class="card">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+   <div><div class="tiny">LISTAS DE PRODUÇÃO</div><h2 style="margin:4px 0 0">Minhas listas</h2></div>
+   <button class="secondary small" id="newListBtn">＋ Nova lista</button>
+  </div>
+  <div class="tabs" id="listTabs" style="margin-top:13px"></div>
+  <div id="noLists" class="empty hidden">Nenhuma lista criada ainda.<br>Toque em “Nova lista” para começar.</div>
+ </section>
+
+ <section class="card hidden" id="listPanel">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+   <div><div class="tiny">LISTA SELECIONADA</div><h2 id="listTitle" style="margin:4px 0"></h2><div class="tiny" id="listClient"></div></div>
+   <span id="statusBadge" class="badge pending">PENDENTE</span>
+  </div>
+  <div class="stats" style="margin:15px 0">
+   <div class="stat"><span>Total de peças</span><strong id="totalQty">0</strong></div>
+   <div class="stat"><span>Valor por peça</span><strong id="unitPrice">R$ 0,00</strong></div>
+   <div class="stat"><span>Total bruto</span><strong id="gross">R$ 0,00</strong></div>
+   <div class="stat"><span>A receber</span><strong class="money" id="net">R$ 0,00</strong></div>
+  </div>
+  <div class="row">
+   <div class="field"><label for="price">Valor por peça (R$)</label><input id="price" inputmode="decimal" placeholder="0,30"></div>
+   <div class="field"><label for="discount">Desconto (%) opcional</label><input id="discount" inputmode="decimal" placeholder="0"></div>
+  </div>
+  <div class="tiny" id="calcHint">O valor a receber é calculado automaticamente.</div>
+  <hr>
+  <div class="row">
+   <button class="secondary" id="togglePaidBtn">Marcar como pago</button>
+   <button class="secondary" id="editListBtn">Editar lista</button>
+  </div>
+  <hr>
+  <h2 style="margin-bottom:10px">Compartilhar relatório</h2>
+  <div class="field">
+   <label for="shareMode">Informações para enviar</label>
+   <select id="shareMode">
+    <option value="pieces">Datas, quantidades e total de peças</option>
+    <option value="money">Datas, quantidades e total financeiro</option>
+   </select>
+  </div>
+  <button class="primary" id="shareListBtn">↗ Compartilhar lista</button>
+  <p class="tiny" style="margin:9px 0 0">Envia somente o relatório desta lista, em texto. Não compartilha o aplicativo nem os dados das outras listas.</p>
+ </section>
+
+ <section class="card hidden" id="entryPanel">
+  <h2>Registrar produção</h2>
+  <div class="row">
+   <div class="field"><label for="entryDate">Data</label><input type="date" id="entryDate"></div>
+   <div class="field"><label for="entryQty">Quantidade de peças</label><input type="number" id="entryQty" min="1" step="1" inputmode="numeric" placeholder="Ex.: 100"></div>
+  </div>
+  <button class="primary" id="addEntryBtn">＋ Salvar quantidade</button>
+  <p class="tiny" style="margin:9px 0 0">A data já vem preenchida. Basta informar a quantidade.</p>
+ </section>
+
+ <section class="card hidden" id="historyPanel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 style="margin:0">Histórico da lista</h2><span class="tiny" id="entryCount"></span></div>
+  <div id="entries"></div>
+ </section>
+
+ <section class="card">
+  <h2>Backup e segurança</h2>
+  <p class="tiny">Os dados ficam neste aparelho. Faça backup regularmente para não perder seus registros se trocar ou formatar o celular.</p>
+  <div class="actions">
+   <button class="secondary" id="exportBtn">Baixar backup</button>
+   <button class="secondary" id="importBtn">Restaurar backup</button>
+   <input type="file" id="importFile" accept="application/json,.json" class="hidden">
+  </div>
+  <p class="tiny" id="backupMessage" aria-live="polite"></p>
+ </section>
+ <footer>Controle de Peças • Seus registros ficam neste aparelho</footer>
+</main>
+
+<dialog id="listDialog" style="border:0;border-radius:18px;padding:20px;width:min(92%,430px);box-shadow:0 20px 60px #0003">
+ <h2 id="dialogHeading" style="margin:0 0 16px">Nova lista</h2>
+ <form id="listForm">
+  <div class="field"><label for="listNameInput">Nome da lista *</label><input id="listNameInput" required maxlength="55" placeholder="Ex.: Produção de dezembro"></div>
+  <div class="field"><label for="clientInput">Cliente / responsável (opcional)</label><input id="clientInput" maxlength="55" placeholder="Ex.: Cliente A"></div>
+  <div class="actions"><button type="button" class="secondary" id="cancelDialog">Cancelar</button><button class="primary" type="submit">Salvar lista</button></div>
+ </form>
+</dialog>
+<script>
+const KEY='controlePecas_v1';
+let db=loadDB(), activeId=null, editingId=null;
+function loadDB(){try{return JSON.parse(localStorage.getItem(KEY))||{lists:[]}}catch(e){return {lists:[]}}}
+function saveDB(){localStorage.setItem(KEY,JSON.stringify(db))}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function parseDecimal(v){if(typeof v==='number')return v;return Number(String(v||'0').trim().replace(/\./g,'').replace(',','.'))||0}
+function active(){return db.lists.find(x=>x.id===activeId)}
+function today(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function fmtDate(s){if(!s)return '';let [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function total(l){return l.entries.reduce((s,e)=>s+Number(e.qty||0),0)}
+function totals(l){let q=total(l), gross=q*Number(l.price||0), disc=Math.min(100,Math.max(0,Number(l.discount||0)));return {q,gross,discount:gross*disc/100,net:gross*(1-disc/100)}}
+function render(){
+ const tabs=document.getElementById('listTabs');tabs.innerHTML='';
+ document.getElementById('noLists').classList.toggle('hidden',db.lists.length>0);
+ db.lists.forEach(l=>{let b=document.createElement('button');b.className='tab'+(l.id===activeId?' active':'');b.textContent=l.name;b.onclick=()=>{activeId=l.id;render()};tabs.appendChild(b)});
+ let l=active();
+ ['listPanel','entryPanel','historyPanel'].forEach(id=>document.getElementById(id).classList.toggle('hidden',!l));
+ if(!l)return;
+ let t=totals(l);
+ document.getElementById('listTitle').textContent=l.name;
+ document.getElementById('listClient').textContent=l.client?`Cliente: ${l.client}`:'Sem cliente informado';
+ document.getElementById('statusBadge').textContent=l.paid?'PAGO':'PENDENTE';
+ document.getElementById('statusBadge').className='badge '+(l.paid?'paid':'pending');
+ document.getElementById('totalQty').textContent=t.q.toLocaleString('pt-BR');
+ document.getElementById('unitPrice').textContent=money(l.price);
+ document.getElementById('gross').textContent=money(t.gross);
+ document.getElementById('net').textContent=money(t.net);
+ document.getElementById('price').value=Number(l.price||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ document.getElementById('discount').value=Number(l.discount||0).toLocaleString('pt-BR',{maximumFractionDigits:2});
+ document.getElementById('calcHint').textContent=`Desconto calculado: ${money(t.discount)} • Total líquido estimado: ${money(t.net)}`;
+ document.getElementById('togglePaidBtn').textContent=l.paid?'Reabrir pagamento':'Marcar como pago';
+ document.getElementById('entryDate').value=today();
+ document.getElementById('entryCount').textContent=`${l.entries.length} registro(s)`;
+ const list=document.getElementById('entries');list.innerHTML='';
+ if(!l.entries.length){list.innerHTML='<div class="empty">Ainda não há lançamentos nesta lista.</div>';return}
+ [...l.entries].sort((a,b)=>b.date.localeCompare(a.date)||b.created-a.created).forEach(e=>{
+  let div=document.createElement('div');div.className='entry';
+  let left=document.createElement('div');left.innerHTML=`<strong>${fmtDate(e.date)}</strong><div class="tiny">Produção diária</div>`;
+  let right=document.createElement('div');right.className='right';
+  let strong=document.createElement('strong');strong.textContent=`${Number(e.qty).toLocaleString('pt-BR')} peças`;
+  let del=document.createElement('button');del.className='danger small';del.textContent='Excluir';del.style.marginLeft='7px';del.onclick=()=>deleteEntry(e.id);
+  right.append(strong,del);div.append(left,right);list.appendChild(div);
+ });
+}
+function openDialog(id=null){
+ editingId=id;let l=id?db.lists.find(x=>x.id===id):null;
+ document.getElementById('dialogHeading').textContent=l?'Editar lista':'Nova lista';
+ document.getElementById('listNameInput').value=l?.name||'';
+ document.getElementById('clientInput').value=l?.client||'';
+ document.getElementById('listDialog').showModal();
+}
+document.getElementById('newListBtn').onclick=()=>openDialog();
+document.getElementById('cancelDialog').onclick=()=>document.getElementById('listDialog').close();
+document.getElementById('listForm').onsubmit=e=>{
+ e.preventDefault();let name=document.getElementById('listNameInput').value.trim();if(!name)return;
+ let client=document.getElementById('clientInput').value.trim();
+ if(editingId){let l=db.lists.find(x=>x.id===editingId);l.name=name;l.client=client}
+ else{let l={id:uid(),name,client,price:0,discount:0,paid:false,entries:[],created:Date.now()};db.lists.push(l);activeId=l.id}
+ saveDB();document.getElementById('listDialog').close();render();
+};
+document.getElementById('editListBtn').onclick=()=>openDialog(activeId);
+document.getElementById('price').onchange=e=>{let l=active();if(!l)return;l.price=Math.max(0,parseDecimal(e.target.value));saveDB();render()};
+document.getElementById('discount').onchange=e=>{let l=active();if(!l)return;l.discount=Math.min(100,Math.max(0,parseDecimal(e.target.value)));saveDB();render()};
+document.getElementById('togglePaidBtn').onclick=()=>{let l=active();if(!l)return;l.paid=!l.paid;saveDB();render()};
+document.getElementById('addEntryBtn').onclick=()=>{
+ let l=active(),date=document.getElementById('entryDate').value,qty=Number(document.getElementById('entryQty').value);
+ if(!l)return;if(!date){alert('Informe a data.');return}if(!Number.isInteger(qty)||qty<1){alert('Digite uma quantidade inteira maior que zero.');return}
+ l.entries.push({id:uid(),date,qty,created:Date.now()});document.getElementById('entryQty').value='';saveDB();render();
+};
+function deleteEntry(id){if(!confirm('Excluir este lançamento?'))return;let l=active();l.entries=l.entries.filter(e=>e.id!==id);saveDB();render()}
+document.getElementById('exportBtn').onclick=()=>{
+ let blob=new Blob([JSON.stringify({app:'Controle de Peças',version:1,exportedAt:new Date().toISOString(),data:db},null,2)],{type:'application/json'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-controle-de-pecas-'+today()+'.json';a.click();URL.revokeObjectURL(a.href);
+ document.getElementById('backupMessage').textContent='Backup baixado. Guarde o arquivo em local seguro.';
+};
+document.getElementById('importBtn').onclick=()=>document.getElementById('importFile').click();
+document.getElementById('importFile').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{let x=JSON.parse(await f.text());let incoming=x.data;if(!incoming||!Array.isArray(incoming.lists))throw Error('Arquivo inválido');
+ if(!confirm('Restaurar este backup substituirá as listas atuais deste aparelho. Deseja continuar?'))return;
+ db=incoming;activeId=db.lists[0]?.id||null;saveDB();render();document.getElementById('backupMessage').textContent='Backup restaurado com sucesso.';
+ }catch(err){alert('Não foi possível restaurar. Confira se selecionou um backup válido.')}finally{e.target.value=''}
+};
+
+function buildShareText(l, mode){
+ const t=totals(l);
+ const lines=[];
+ lines.push('RELATÓRIO DE PRODUÇÃO');
+ lines.push('Lista: '+l.name);
+ if(l.client) lines.push('Cliente: '+l.client);
+ lines.push('');
+ lines.push('Data        | Quantidade');
+ lines.push('-------------------------');
+ [...l.entries].sort((a,b)=>a.date.localeCompare(b.date)||a.created-b.created).forEach(e=>{
+  lines.push(fmtDate(e.date)+' | '+Number(e.qty).toLocaleString('pt-BR')+' peças');
+ });
+ lines.push('-------------------------');
+ lines.push('TOTAL PRODUZIDO: '+t.q.toLocaleString('pt-BR')+' peças');
+ if(mode==='money'){
+  lines.push('Valor por peça: '+money(l.price));
+  lines.push('Total bruto: '+money(t.gross));
+  if(Number(l.discount||0)>0) lines.push('Desconto ('+Number(l.discount).toLocaleString('pt-BR')+'%): -'+money(t.discount));
+  lines.push('TOTAL A RECEBER: '+money(t.net));
+  lines.push('Pagamento: '+(l.paid?'PAGO':'PENDENTE'));
+ }
+ lines.push('');
+ lines.push('Relatório gerado pelo Controle de Peças.');
+ return lines.join('\n');
+}
+document.getElementById('shareListBtn').onclick=async()=>{
+ const l=active(); if(!l)return;
+ if(!l.entries.length){alert('Esta lista ainda não tem lançamentos para compartilhar.');return}
+ const text=buildShareText(l,document.getElementById('shareMode').value);
+ try{
+  if(navigator.share){
+   await navigator.share({title:'Relatório - '+l.name,text});
+  }else if(navigator.clipboard && window.isSecureContext){
+   await navigator.clipboard.writeText(text);
+   alert('Relatório copiado! Agora é só colar na conversa do WhatsApp.');
+  }else{
+   const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();
+   const ok=document.execCommand('copy');ta.remove();
+   if(ok) alert('Relatório copiado! Agora é só colar na conversa do WhatsApp.');
+   else prompt('Copie o relatório abaixo:',text);
+  }
+ }catch(err){
+  if(err && err.name==='AbortError') return;
+  try{await navigator.clipboard.writeText(text);alert('Relatório copiado! Agora é só colar na conversa do WhatsApp.')}
+  catch(e){prompt('Copie o relatório abaixo:',text)}
+ }
+};
+
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+if(db.lists.length)activeId=db.lists[0].id;
+render();
+</script>
+</body></html>
